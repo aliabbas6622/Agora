@@ -1,29 +1,12 @@
 import { Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { generateAIResponse } from './ai.service';
+import { generateAIResponse, getActiveModels, formatModelName } from './ai.service';
+import { generateValidatedAIResponse, ParsedAIResponse } from '../utils/ai.parser';
+import { executeJavaScript } from '../tools/sandbox';
 import { Agent, Message, Verdict, SSEEvent } from '../../shared/types';
 import { Debate } from '../models/Debate';
 
-// ─── Agent definitions ───
-const AGENTS: Agent[] = [
-  { name: 'AI-1', role: 'Optimist', color: 'blue' },
-  { name: 'AI-2', role: 'Critic',   color: 'green' },
-  { name: 'AI-3', role: 'Realist',  color: 'amber' },
-];
-
-const AGENT_PERSONAS: Record<string, string> = {
-  Optimist: `You are AI-1, the Optimist analyst in a structured multi-agent debate.
-Your role: Argue FOR the idea with specific data, opportunities, and upside scenarios.
-Be sharp, evidence-based, and enthusiastic. 2-4 sentences max. No fluff.`,
-
-  Critic: `You are AI-2, the Critic analyst in a structured multi-agent debate.
-Your role: Challenge assumptions, identify risks, expose weaknesses and failure modes.
-Be rigorous, skeptical, and precise. Reference what the Optimist said if relevant. 2-4 sentences max.`,
-
-  Realist: `You are AI-3, the Realist analyst in a structured multi-agent debate.
-Your role: Synthesize both views with pragmatic, actionable balance. Propose concrete steps.
-Be measured, specific, and forward-looking. Build on both prior arguments. 2-4 sentences max.`,
-};
+import { buildSystemPrompt } from '../prompts';
 
 // ─── SSE helper ───
 function sendSSE(res: Response, event: SSEEvent) {
@@ -38,61 +21,93 @@ export async function runDebate(
   rounds: number,
   mode: 'fast' | 'deep'
 ) {
+  const activeConfigs = getActiveModels();
+  if (activeConfigs.length === 0) {
+    throw new Error('No AI models configured in environment variables.');
+  }
+
+  // Fallback to same model if less than 3 available
+  const m1 = activeConfigs[0];
+  const m2 = activeConfigs[1] || activeConfigs[0];
+  const m3 = activeConfigs[2] || activeConfigs[0];
+
+  const AGENTS: (Agent & { config: any })[] = [
+    { name: formatModelName(m1.model), color: 'blue', config: m1 },
+    { name: formatModelName(m2.model), color: 'green', config: m2 },
+    { name: formatModelName(m3.model), color: 'amber', config: m3 },
+  ];
+
   const history: Array<{ role: 'user' | 'assistant'; content: string }> = [
     { role: 'user', content: `The debate topic is: "${idea}"` },
   ];
 
   for (let r = 1; r <= rounds; r++) {
-    for (const agent of AGENTS) {
-      // 1. Send typing indicator
-      sendSSE(res, { type: 'typing', agent: agent.name, role: agent.role });
+    for (let i = 0; i < AGENTS.length; i++) {
+      const agent = AGENTS[i];
+      const other1 = AGENTS[(i + 1) % 3].name;
+      const other2 = AGENTS[(i + 2) % 3].name;
 
-      // 2. Generate response
-      const systemPrompt = AGENT_PERSONAS[agent.role];
-      const contextPrompt = history.length > 1
-        ? `Round ${r} context:\n${history.slice(-6).map(m => m.content).join('\n---\n')}`
-        : idea;
+      sendSSE(res, { type: 'typing', agent: agent.name });
 
-      const aiRes = await generateAIResponse({
+      const minThinkTime = new Promise(resolve => setTimeout(resolve, 2500));
+      const systemPrompt = buildSystemPrompt(agent.name);
+      
+      const aiPromise = generateValidatedAIResponse({
         systemPrompt,
         messages: [
           ...history,
-          { role: 'user', content: `Round ${r}: Respond to the debate so far. Topic: "${idea}"` },
+          { role: 'user', content: `Round ${r}: Respond to the debate so far. Topic: "${idea}"\nRemember to explicitly respond to ${other1} and ${other2}. Follow the STRICT_OUTPUT_SCHEMA.` },
         ],
         mode,
+        targetConfig: agent.config
       });
 
-      const content = aiRes.content.trim();
+      const [parsed] = await Promise.all([
+        aiPromise,
+        minThinkTime
+      ]);
 
-      // 3. Build message object
+      let full_response = parsed.full_response;
+      if (parsed.thoughtProcess) {
+        full_response = `*Thought Process:*\n${parsed.thoughtProcess}\n\n*Response:*\n${full_response}`;
+      }
+
       const message: Message = {
         id: uuidv4(),
         agent: agent.name,
-        role: agent.role,
         color: agent.color,
-        content,
+        summary: parsed.summary,
+        content: full_response,
+        ...(parsed.code_snippet && { code_snippet: parsed.code_snippet, code_output: parsed.code_output }),
         round: r,
         createdAt: new Date().toISOString(),
       };
 
-      // 4. Add to history & MongoDB
-      history.push({ role: 'assistant', content: `[${agent.name} - ${agent.role}]: ${content}` });
+      let historyContent = `[${agent.name}]: ${parsed.summary}\n${full_response}`;
+      if (parsed.code_snippet) {
+        historyContent += `\n\n[EXECUTED CODE]:\n${parsed.code_snippet}\n[OUTPUT]:\n${parsed.code_output}`;
+      }
+
+      history.push({ role: 'assistant', content: historyContent });
       await Debate.findByIdAndUpdate(debateId, { $push: { messages: message } });
 
-      // 5. Stream message to client
       sendSSE(res, { type: 'message', message });
     }
   }
 
-  // ─── Generate verdict ───
-  const verdictPrompt = `You are a neutral judge summarizing a structured AI debate.
-Based on the full debate below, output ONLY valid JSON (no markdown) in this exact format:
+  // ─── Generate Consensus Conclusion ───
+  const agentNames = AGENTS.map(a => a.name);
+  const verdictPrompt = `You are a neutral arbiter summarizing a multi-model debate between ${agentNames.join(', ')}.
+Evaluate the entire discussion transcript and formulate a "Consensus Conclusion" that represents the most agreed-upon stance or the definitive state of the debate.
+
+Output ONLY valid JSON (no markdown blocks) in this exact format:
 {
-  "decision": "One clear action sentence",
-  "strengths": ["point 1", "point 2", "point 3"],
-  "weaknesses": ["point 1", "point 2", "point 3"],
-  "recommendations": ["step 1", "step 2", "step 3", "step 4"]
-}`;
+  "agreed_statement": "A single, clear, authoritative sentence summarizing the consensus or the prevailing conclusion.",
+  "confirmed_by": ["List", "of", "agents", "whose", "arguments", "support", "this", "conclusion"],
+  "minority_note": "A brief mention of any specific agent's disagreement or important caveats (max 1 sentence). Leave as empty string if full consensus."
+}
+
+CRITICAL: The "confirmed_by" array MUST only contain exact names from this list: ${agentNames.map(n => `"${n}"`).join(', ')}.`;
 
   const debateSummary = history
     .filter(m => m.role === 'assistant')
@@ -111,10 +126,9 @@ Based on the full debate below, output ONLY valid JSON (no markdown) in this exa
     verdict = JSON.parse(raw) as Verdict;
   } catch {
     verdict = {
-      decision: 'The debate surfaced complex trade-offs requiring careful consideration.',
-      strengths: ['Multiple perspectives were explored'],
-      weaknesses: ['Verdict parsing encountered an issue'],
-      recommendations: ['Review the full debate transcript for detailed insights'],
+      agreed_statement: 'The models reached a complex array of viewpoints.',
+      confirmed_by: ['GPT', 'Claude', 'Gemini'],
+      minority_note: 'Consensus parsing encountered an issue.',
     };
   }
 

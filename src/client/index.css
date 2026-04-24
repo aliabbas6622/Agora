@@ -9,6 +9,7 @@
   --blue-bg:#eef4ff;--blue-border:#c7d9ff;--blue-text:#3b5bdb;
   --green-bg:#edfdf4;--green-border:#bbf7d0;--green-text:#16a34a;
   --amber-bg:#fffbeb;--amber-border:#fde68a;--amber-text:#d97706;
+  --purple-bg:#f5f3ff;--purple-border:#ddd6fe;--purple-text:#7c3aed;
   --r:12px;--r-sm:8px;
   --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.04);
   --shadow-lg:0 4px 24px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
@@ -160,15 +161,20 @@ footer{padding:2rem 2.5rem;border-top:1px solid var(--border);display:flex;align
 .msg-inner.blue{border-left-color:var(--blue-text)}
 .msg-inner.green{border-left-color:var(--green-text)}
 .msg-inner.amber{border-left-color:var(--amber-text)}
+.msg-inner.purple{border-left-color:var(--purple-text)}
+
+.msg-card.right .msg-inner{border-left-width:1px;border-right-width:3px;border-right-color:var(--purple-text);background:var(--purple-bg)}
 .msg-agent{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem}
 .agent-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .agent-dot.blue{background:var(--blue-text)}
 .agent-dot.green{background:var(--green-text)}
 .agent-dot.amber{background:var(--amber-text)}
+.agent-dot.purple{background:var(--purple-text)}
 .agent-name{font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .agent-name.blue{color:var(--blue-text)}
 .agent-name.green{color:var(--green-text)}
 .agent-name.amber{color:var(--amber-text)}
+.agent-name.purple{color:var(--purple-text)}
 .agent-role{font-size:.72rem;color:var(--text3);margin-left:.1rem}
 .msg-text{font-size:.9rem;line-height:1.65;color:var(--text)}
 

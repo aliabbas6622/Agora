@@ -7,7 +7,7 @@ interface DebateState {
   debates: Debate[]
   activeDebateId: string | null
   isRunning: boolean
-  typing: { agent: string; role: string } | null
+  typing: { agent: string } | null
   
   // Actions
   fetchDebates: (token: string) => Promise<void>
@@ -15,7 +15,7 @@ interface DebateState {
   
   setActiveDebate: (id: string | null) => void
   setRunning: (running: boolean) => void
-  setTyping: (typing: { agent: string; role: string } | null) => void
+  setTyping: (typing: { agent: string } | null) => void
   
   // SSE Mutation Actions
   addDebate: (debate: Debate) => void

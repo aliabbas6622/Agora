@@ -1,31 +1,31 @@
 // ─── Shared Types (used by both client and server) ───
 
-export type AgentRole = 'Optimist' | 'Critic' | 'Realist';
-export type AgentName = 'AI-1' | 'AI-2' | 'AI-3';
+export type AgentName = string;
 export type DebateMode = 'fast' | 'deep';
-export type AIProvider = 'openai' | 'anthropic' | 'google';
+export type AIProvider = 'openai' | 'anthropic' | 'google' | 'auto';
 
 export interface Agent {
   name: AgentName;
-  role: AgentRole;
   color: 'blue' | 'green' | 'amber';
 }
 
 export interface Message {
   id: string;
   agent: AgentName;
-  role: AgentRole;
-  color: 'blue' | 'green' | 'amber';
+  color: 'blue' | 'green' | 'amber' | 'purple';
+  role?: 'user' | 'assistant';
+  summary: string;
   content: string;
+  code_snippet?: string;
+  code_output?: string;
   round: number;
   createdAt: string;
 }
 
 export interface Verdict {
-  decision: string;
-  strengths: string[];
-  weaknesses: string[];
-  recommendations: string[];
+  agreed_statement: string;
+  confirmed_by: string[];
+  minority_note: string;
 }
 
 export interface Debate {
@@ -42,10 +42,11 @@ export interface Debate {
 // ─── SSE Event Types ───
 export type SSEEvent =
   | { type: 'init'; debateId: string }
-  | { type: 'typing'; agent: AgentName; role: AgentRole }
+  | { type: 'typing'; agent: AgentName }
   | { type: 'message'; message: Message }
   | { type: 'verdict'; verdict: Verdict }
   | { type: 'error'; error: string }
+  | { type: 'continuation_message'; message: Message }
   | { type: 'done' };
 
 // ─── API Request/Response ───
@@ -53,6 +54,14 @@ export interface StartDebateRequest {
   idea: string;
   rounds: number;
   mode: DebateMode;
+}
+
+export type ContinuationIntensity = 'low' | 'medium' | 'high';
+
+export interface ContinueDebateRequest {
+  debateId: string;
+  followUp: string;
+  intensity: ContinuationIntensity;
 }
 
 export interface AIResponse {

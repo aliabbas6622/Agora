@@ -3,18 +3,20 @@ import mongoose from 'mongoose';
 const messageSchema = new mongoose.Schema({
   id: { type: String, required: true },
   agent: { type: String, required: true },
-  role: { type: String, required: true },
+  role: { type: String },
   color: { type: String, required: true },
+  summary: { type: String, required: true },
   content: { type: String, required: true },
+  code_snippet: { type: String },
+  code_output: { type: String },
   round: { type: Number, required: true },
   createdAt: { type: Date, default: Date.now }
 }, { _id: false });
 
 const verdictSchema = new mongoose.Schema({
-  decision: { type: String, required: true },
-  strengths: [String],
-  weaknesses: [String],
-  recommendations: [String]
+  agreed_statement: { type: String, required: true },
+  confirmed_by: [String],
+  minority_note: { type: String }
 }, { _id: false });
 
 const debateSchema = new mongoose.Schema({

@@ -1,46 +1,115 @@
 import OpenAI from 'openai';
 import dotenv from 'dotenv';
 import { AIResponse } from '../../shared/types';
+import { availableTools, handleToolCalls } from '../tools/executor';
 
 dotenv.config();
 
-const provider = (process.env.AI_PROVIDER || 'openai') as string;
+// Auto-detect provider
+const provider = (process.env.AI_PROVIDER || 'auto') as string;
 
 // ─── OpenAI client (default) ───
 const openaiClient = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'dummy-key-to-prevent-crash',
 });
 
-interface GenerateParams {
+export interface AIConfig {
+  key: string;
+  model: string;
+  url: string;
+  supportsTools: boolean;
+}
+
+export function getActiveModels(): AIConfig[] {
+  const configs = [
+    { key: process.env.GROQ_API_1, model: process.env.GROQ_MODEL_1 || 'llama-3.3-70b-versatile', url: 'https://api.groq.com/openai/v1', supportsTools: true },
+    { key: process.env.OPENROUTER_1, model: process.env.OPENROUTER_MODEL_1 || 'google/gemma-2-9b-it:free', url: 'https://openrouter.ai/api/v1', supportsTools: false },
+    { key: process.env.OPENROUTER_2, model: process.env.OPENROUTER_MODEL_2 || 'qwen/qwen-2.5-72b-instruct:free', url: 'https://openrouter.ai/api/v1', supportsTools: false },
+    { key: process.env.GROQ_API_2, model: process.env.GROQ_MODEL_2 || 'qwen-2.5-32b', url: 'https://api.groq.com/openai/v1', supportsTools: false },
+    { key: process.env.OPENROUTER_1, model: process.env.OPENROUTER_MODEL_3 || 'minimax/minimax-m2.5:free', url: 'https://openrouter.ai/api/v1', supportsTools: false }
+  ].filter(c => c.key) as AIConfig[];
+
+  return configs.slice(0, 3);
+}
+
+export function formatModelName(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (lower.includes('llama-3') || lower.includes('llama3')) return 'Llama-3';
+  if (lower.includes('llama')) return 'Llama';
+  if (lower.includes('mixtral')) return 'Mixtral';
+  if (lower.includes('mistral')) return 'Mistral';
+  if (lower.includes('gemma')) return 'Gemma';
+  if (lower.includes('qwen')) return 'Qwen';
+  if (lower.includes('minimax')) return 'MiniMax';
+  if (lower.includes('gpt')) return 'GPT';
+  if (lower.includes('claude')) return 'Claude';
+  if (lower.includes('gemini')) return 'Gemini';
+  // For openrouter slugs like "meta-llama/llama-3-8b-instruct:free"
+  const afterSlash = raw.split('/').pop() || raw;
+  return afterSlash.split(':')[0].split('-').slice(0, 2).join('-');
+}
+
+export interface GenerateParams {
   systemPrompt: string;
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
   mode: 'fast' | 'deep';
+  targetConfig?: AIConfig;
 }
 
 // ─── Unified AI call — routes by AI_PROVIDER env ───
 export async function generateAIResponse(params: GenerateParams): Promise<AIResponse> {
-  const { systemPrompt, messages, mode } = params;
-  const maxTokens = mode === 'deep' ? 500 : 250;
+  const { systemPrompt, messages, mode, targetConfig } = params;
+  const maxTokens = mode === 'deep' ? 1000 : 500;
+
+  if (targetConfig) {
+    try {
+      const client = new OpenAI({ baseURL: targetConfig.url, apiKey: targetConfig.key });
+      const currentMessages = [{ role: 'system', content: systemPrompt }, ...messages] as any[];
+      let response = await client.chat.completions.create({
+        model: targetConfig.model,
+        max_tokens: maxTokens,
+        messages: currentMessages,
+        ...(targetConfig.supportsTools && { tools: availableTools })
+      });
+      let responseMessage = response.choices[0]?.message;
+      let iterations = 0;
+      while (responseMessage?.tool_calls && iterations < 2) {
+        currentMessages.push(responseMessage);
+        responseMessage = await handleToolCalls(client, targetConfig.model, currentMessages, responseMessage.tool_calls, maxTokens);
+        iterations++;
+      }
+      return { content: responseMessage?.content || '' };
+    } catch (err) {
+      console.warn(`[Target Model] Failed using ${targetConfig.model}. Falling back to auto.`);
+    }
+  }
 
   if (provider === 'auto') {
-    const configs = [
-      { key: process.env.GROQ_API_1, model: process.env.GROQ_MODEL_1 || 'llama-3.3-70b-versatile', url: 'https://api.groq.com/openai/v1' },
-      { key: process.env.GROQ_API_2, model: process.env.GROQ_MODEL_2 || 'qwen-2.5-32b', url: 'https://api.groq.com/openai/v1' },
-      { key: process.env.OPENROUTER_1, model: process.env.OPENROUTER_MODEL_1 || 'google/gemma-2-9b-it:free', url: 'https://openrouter.ai/api/v1' },
-      { key: process.env.OPENROUTER_2, model: process.env.OPENROUTER_MODEL_2 || 'qwen/qwen-2.5-72b-instruct:free', url: 'https://openrouter.ai/api/v1' },
-      { key: process.env.OPENROUTER_1, model: process.env.OPENROUTER_MODEL_3 || 'minimax/minimax-m2.5:free', url: 'https://openrouter.ai/api/v1' }
-    ].filter(c => c.key); // Only try configs that have an API key
-
+    const configs = getActiveModels();
     let lastError: any;
     for (const config of configs) {
       try {
         const autoClient = new OpenAI({ baseURL: config.url, apiKey: config.key });
-        const response = await autoClient.chat.completions.create({
+        const currentMessages = [{ role: 'system', content: systemPrompt }, ...messages] as any[];
+        
+        let response = await autoClient.chat.completions.create({
           model: config.model,
           max_tokens: maxTokens,
-          messages: [{ role: 'system', content: systemPrompt }, ...messages],
+          messages: currentMessages,
+          ...(config.supportsTools && { tools: availableTools })
         });
-        return { content: response.choices[0]?.message?.content || '' };
+
+        let responseMessage = response.choices[0]?.message;
+
+        // Execute tool calls if the AI requested them
+        let iterations = 0;
+        while (responseMessage?.tool_calls && iterations < 2) {
+          currentMessages.push(responseMessage);
+          responseMessage = await handleToolCalls(autoClient, config.model, currentMessages, responseMessage.tool_calls, maxTokens);
+          iterations++;
+        }
+
+        return { content: responseMessage?.content || '' };
       } catch (err) {
         lastError = err;
         console.warn(`[Auto Provider] Failed using model ${config.model}:`, (err as any).message);

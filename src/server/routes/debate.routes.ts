@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { runDebate } from '../services/debate.service';
-import { StartDebateRequest } from '../../shared/types';
+import { runContinuation } from '../services/continuation.service';
+import { StartDebateRequest, ContinueDebateRequest } from '../../shared/types';
 import { protect, AuthRequest } from '../middleware/auth';
 import { Debate } from '../models/Debate';
 
@@ -81,6 +82,35 @@ router.post('/start', async (req: AuthRequest, res: Response) => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error';
     await Debate.findByIdAndUpdate(debateDoc._id, { status: 'error' });
+    res.write(`data: ${JSON.stringify({ type: 'error', error: msg })}\n\n`);
+  } finally {
+    clearInterval(ping);
+    res.end();
+  }
+});
+
+// POST /api/debate/continue — SSE streaming continuation after verdict
+router.post('/continue', async (req: AuthRequest, res: Response) => {
+  const { debateId, followUp, intensity = 'high' } = req.body as ContinueDebateRequest;
+
+  if (!debateId || !followUp?.trim()) {
+    res.status(400).json({ error: 'debateId and followUp are required' });
+    return;
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+  req.on('close', () => clearInterval(ping));
+
+  try {
+    await runContinuation(res, debateId, followUp.trim(), intensity);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Unknown error';
     res.write(`data: ${JSON.stringify({ type: 'error', error: msg })}\n\n`);
   } finally {
     clearInterval(ping);

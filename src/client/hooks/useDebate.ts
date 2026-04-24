@@ -40,8 +40,8 @@ export function useDebate() {
               createdAt: new Date().toISOString()
             })
           } else if (event.type === 'typing') {
-            store.setTyping({ agent: event.agent, role: event.role })
-          } else if (event.type === 'message' && currentDebateId) {
+            store.setTyping({ agent: event.agent })
+          } else if ((event.type === 'message' || event.type === 'continuation_message') && currentDebateId) {
             store.setTyping(null)
             store.addMessage(currentDebateId, event.message)
           } else if (event.type === 'verdict' && currentDebateId) {

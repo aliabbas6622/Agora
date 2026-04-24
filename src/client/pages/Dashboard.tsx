@@ -1,12 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
+import { useDebate } from '../hooks/useDebate'
 import { useAuthStore } from '../store/authStore'
-import { useDebateStore } from '../store/debateStore'
 
 export default function Dashboard() {
   const navigate = useNavigate()
   const session = useAuthStore(s => s.session)
-  const { debates, setActiveDebate, deleteDebate } = useDebateStore()
+  const { debates, setActiveDebate, deleteDebate } = useDebate()
 
   const handleOpen = (id: string) => {
     setActiveDebate(id)
@@ -57,8 +57,12 @@ export default function Dashboard() {
                   </span>
                   <button
                     className="btn btn-ghost"
-                    style={{ fontSize: '.75rem', padding: '.3rem .6rem' }}
-                    onClick={e => { e.stopPropagation(); deleteDebate(d.id) }}
+                    title="Delete debate"
+                    style={{ fontSize: '.85rem', padding: '.3rem .65rem', color: 'var(--color-text-mut)' }}
+                    onClick={e => {
+                      e.stopPropagation()
+                      if (confirm('Delete this debate?')) deleteDebate(d.id)
+                    }}
                   >
                     ✕
                   </button>
