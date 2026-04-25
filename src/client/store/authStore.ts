@@ -11,6 +11,7 @@ interface AuthState {
   error: string | null
   signup: (name: string, email: string, password: string) => Promise<void>
   login: (email: string, password: string) => Promise<void>
+  bypassAuth: () => void
   logout: () => void
   clearError: () => void
 }
@@ -60,6 +61,14 @@ export const useAuthStore = create<AuthState>()(
         } catch (err: any) {
           set({ error: err.message })
         }
+      },
+
+      bypassAuth: () => {
+        set({
+          session: { userId: 'hackathon-user', name: 'Hackathon Judge', email: 'judge@hackathon.com' },
+          token: 'hackathon-bypass-token',
+          error: null,
+        })
       },
 
       logout: () => set({ session: null, token: null }),

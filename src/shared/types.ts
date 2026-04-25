@@ -23,10 +23,30 @@ export interface Message {
 }
 
 export interface Verdict {
-  agreed_statement: string;
-  confirmed_by: string[];
-  minority_note: string;
+  decision: string;
+  assumptions: Array<{ text: string; status: 'VALIDATED' | 'UNVALIDATED' }>;
+  steelman: string;
+  caseAgainst: string;
+  missing: string;
+  recommendation: {
+    action: 'PROCEED' | 'PIVOT' | 'STOP';
+    condition: string;
+  };
+  nextActions: Array<{
+    action: string;
+    who: string;
+    when: string;
+    success: string;
+  }>;
+  confidence: {
+    score: number;
+    basis: string;
+  };
+  rawOutput?: string;
+  /** @deprecated Keep for compatibility with old UI if needed, but we'll use the fields above */
+  agreed_statement?: string;
 }
+
 
 export interface Debate {
   id: string;
@@ -64,8 +84,14 @@ export interface ContinueDebateRequest {
   intensity: ContinuationIntensity;
 }
 
+export interface GraphReasoningRequest {
+  idea: string;
+  maxIterations?: number;
+}
+
 export interface AIResponse {
   content: string;
+  reasoning?: string;
 }
 
 // ─── Auth (client-side only with localStorage) ───

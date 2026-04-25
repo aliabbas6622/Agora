@@ -78,7 +78,10 @@ export async function generateAIResponse(params: GenerateParams): Promise<AIResp
         responseMessage = await handleToolCalls(client, targetConfig.model, currentMessages, responseMessage.tool_calls, maxTokens);
         iterations++;
       }
-      return { content: responseMessage?.content || '' };
+      return { 
+        content: responseMessage?.content || '',
+        reasoning: (responseMessage as any)?.reasoning || (responseMessage as any)?.reasoning_content
+      };
     } catch (err) {
       console.warn(`[Target Model] Failed using ${targetConfig.model}. Falling back to auto.`);
     }
@@ -109,7 +112,10 @@ export async function generateAIResponse(params: GenerateParams): Promise<AIResp
           iterations++;
         }
 
-        return { content: responseMessage?.content || '' };
+        return { 
+        content: responseMessage?.content || '',
+        reasoning: (responseMessage as any)?.reasoning || (responseMessage as any)?.reasoning_content
+      };
       } catch (err) {
         lastError = err;
         console.warn(`[Auto Provider] Failed using model ${config.model}:`, (err as any).message);
@@ -129,7 +135,10 @@ export async function generateAIResponse(params: GenerateParams): Promise<AIResp
         ...messages,
       ],
     });
-    return { content: response.choices[0]?.message?.content || '' };
+    return { 
+      content: response.choices[0]?.message?.content || '',
+      reasoning: (response.choices[0]?.message as any)?.reasoning
+    };
   }
 
   if (provider === 'groq') {
@@ -146,7 +155,10 @@ export async function generateAIResponse(params: GenerateParams): Promise<AIResp
         ...messages,
       ],
     });
-    return { content: response.choices[0]?.message?.content || '' };
+    return { 
+      content: response.choices[0]?.message?.content || '',
+      reasoning: (response.choices[0]?.message as any)?.reasoning
+    };
   }
 
   if (provider === 'openrouter') {
@@ -163,7 +175,10 @@ export async function generateAIResponse(params: GenerateParams): Promise<AIResp
         ...messages,
       ],
     });
-    return { content: response.choices[0]?.message?.content || '' };
+    return { 
+      content: response.choices[0]?.message?.content || '',
+      reasoning: (response.choices[0]?.message as any)?.reasoning
+    };
   }
 
   if (provider === 'anthropic') {

@@ -22,13 +22,19 @@ export function startDebateStream(
     } catch {}
   }
 
-  fetch(`${BASE}/api/debate/start`, {
+  const isDeep = payload.mode === 'deep'
+  const url = isDeep ? `${BASE}/api/debate/reason` : `${BASE}/api/debate/start`
+  const body = isDeep 
+    ? JSON.stringify({ idea: payload.idea, maxIterations: payload.rounds })
+    : JSON.stringify(payload)
+
+  fetch(url, {
     method: 'POST',
     headers: { 
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     },
-    body: JSON.stringify(payload),
+    body: body,
     signal: controller.signal,
   })
     .then(async (res) => {

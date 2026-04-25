@@ -97,6 +97,19 @@ export default function Signup() {
           <div className="auth-switch">
             Already have an account? <Link to="/login">Log in</Link>
           </div>
+
+          <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
+            <button 
+              className="btn" 
+              style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', backgroundColor: 'var(--bg3)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: '6px', cursor: 'pointer' }}
+              onClick={() => {
+                const { bypassAuth } = useAuthStore.getState()
+                bypassAuth()
+              }}
+            >
+              🚀 Hackathon Bypass
+            </button>
+          </div>
         </div>
       </div>
     </div>

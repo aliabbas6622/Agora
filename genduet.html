@@ -3,241 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GenDuet — Structured AI Reasoning</title>
+<title>GenDuet | Watch AI Think</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#f5f6f7;
-    --bg2:#eef0f2;
-    --surface:#ffffff;
-    --text:#2f2f33;
-    --text2:#6b7280;
-    --text3:#9ca3af;
-    --border:#e5e7eb;
-    --border2:#d1d5db;
-    --accent:#2f2f33;
-    --blue-bg:#eef4ff;
-    --blue-border:#c7d9ff;
-    --blue-text:#3b5bdb;
-    --green-bg:#edfdf4;
-    --green-border:#bbf7d0;
-    --green-text:#16a34a;
-    --amber-bg:#fffbeb;
-    --amber-border:#fde68a;
-    --amber-text:#d97706;
-    --verdict-bg:#f9fafb;
-    --r:12px;
-    --r-sm:8px;
-    --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.04);
-    --shadow-lg:0 4px 24px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
-    --ff-display:'Cormorant Garamond',Georgia,serif;
-    --ff-body:'DM Sans',system-ui,sans-serif;
-    --ff-mono:'JetBrains Mono',monospace;
-  }
-  html{scroll-behavior:smooth}
-  body{font-family:var(--ff-body);background:var(--bg);color:var(--text);line-height:1.6;font-size:16px;min-height:100vh}
-  .page{display:none}
-  .page.active{display:block}
-
-  /* ─── NAV ─── */
-  nav{position:sticky;top:0;z-index:100;background:rgba(245,246,247,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between;height:60px}
-  .nav-logo{font-family:var(--ff-display);font-size:1.5rem;font-weight:500;color:var(--text);letter-spacing:-.02em;cursor:pointer;text-decoration:none}
-  .nav-logo span{font-style:italic;color:var(--text2)}
-  .nav-links{display:flex;align-items:center;gap:1.5rem}
-  .nav-links a{font-size:.875rem;color:var(--text2);text-decoration:none;transition:color .2s}
-  .nav-links a:hover{color:var(--text)}
-  .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem 1.25rem;border-radius:var(--r-sm);font-family:var(--ff-body);font-size:.875rem;font-weight:500;cursor:pointer;text-decoration:none;transition:all .2s;border:none;line-height:1}
-  .btn-primary{background:var(--text);color:#fff}
-  .btn-primary:hover{background:#1a1a1e;transform:translateY(-1px)}
-  .btn-secondary{background:transparent;color:var(--text);border:1px solid var(--border2)}
-  .btn-secondary:hover{background:var(--bg2);transform:translateY(-1px)}
-  .btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
-  .btn-ghost:hover{background:var(--bg2);color:var(--text)}
-  .btn-lg{padding:.75rem 1.75rem;font-size:1rem}
-  .btn-full{width:100%;justify-content:center}
-
-  /* ─── LANDING ─── */
-  .hero{max-width:1200px;margin:0 auto;padding:5rem 2.5rem 4rem;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
-  .hero-badge{display:inline-flex;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:.3rem .9rem .3rem .5rem;font-size:.78rem;font-weight:500;color:var(--text2);margin-bottom:1.5rem}
-  .badge-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0}
-  .hero h1{font-family:var(--ff-display);font-size:3.5rem;font-weight:400;line-height:1.1;letter-spacing:-.03em;color:var(--text);margin-bottom:1.25rem}
-  .hero h1 em{font-style:italic;color:var(--text2)}
-  .hero-sub{font-size:1.05rem;color:var(--text2);line-height:1.7;margin-bottom:2rem;max-width:420px}
-  .hero-actions{display:flex;gap:.75rem;flex-wrap:wrap}
-  .hero-visual{position:relative}
-  .debate-preview{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;box-shadow:var(--shadow-lg);overflow:hidden}
-  .debate-preview-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
-  .preview-title{font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
-  .preview-status{display:flex;align-items:center;gap:.4rem;font-size:.75rem;color:var(--green-text);font-weight:500}
-  .preview-dot{width:6px;height:6px;border-radius:50%;background:var(--green-text);animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-  .preview-msg{padding:.75rem 1rem;border-radius:var(--r-sm);margin-bottom:.6rem;font-size:.82rem;line-height:1.55;border-left:3px solid}
-  .preview-msg .agent-label{font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.25rem}
-  .preview-msg.blue{background:var(--blue-bg);border-color:var(--blue-text)}
-  .preview-msg.blue .agent-label{color:var(--blue-text)}
-  .preview-msg.green{background:var(--green-bg);border-color:var(--green-text)}
-  .preview-msg.green .agent-label{color:var(--green-text)}
-  .preview-msg.amber{background:var(--amber-bg);border-color:var(--amber-text)}
-  .preview-msg.amber .agent-label{color:var(--amber-text)}
-  .preview-verdict{background:var(--text);color:#fff;border-radius:var(--r-sm);padding:.75rem 1rem;margin-top:.75rem;font-size:.82rem}
-  .preview-verdict .verdict-label{font-size:.65rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:.3rem}
-  .section{max-width:1200px;margin:0 auto;padding:5rem 2.5rem}
-  .section-label{font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
-  .section-title{font-family:var(--ff-display);font-size:2.5rem;font-weight:400;letter-spacing:-.025em;line-height:1.2;color:var(--text);margin-bottom:1rem}
-  .section-sub{font-size:1rem;color:var(--text2);max-width:500px;line-height:1.7}
-  .divider{border:none;border-top:1px solid var(--border);margin:0}
-  .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:3rem}
-  .how-step{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.75rem;position:relative;overflow:hidden;transition:box-shadow .2s}
-  .how-step:hover{box-shadow:var(--shadow)}
-  .step-num{font-family:var(--ff-display);font-size:4rem;font-weight:300;color:var(--border);line-height:1;position:absolute;top:.5rem;right:1.25rem;letter-spacing:-.04em}
-  .step-icon{width:40px;height:40px;border-radius:var(--r-sm);background:var(--bg2);display:flex;align-items:center;justify-content:center;margin-bottom:1.25rem;font-size:1.1rem}
-  .step-title{font-weight:600;font-size:.95rem;margin-bottom:.5rem}
-  .step-desc{font-size:.875rem;color:var(--text2);line-height:1.6}
-  .features-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.25rem;margin-top:3rem}
-  .feature-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;transition:box-shadow .2s}
-  .feature-card:hover{box-shadow:var(--shadow)}
-  .feature-icon{font-size:1.25rem;margin-bottom:.75rem}
-  .feature-title{font-weight:600;font-size:.95rem;margin-bottom:.5rem}
-  .feature-desc{font-size:.875rem;color:var(--text2);line-height:1.6}
-  .cta-section{background:var(--text);color:#fff;padding:6rem 2.5rem;text-align:center}
-  .cta-inner{max-width:560px;margin:0 auto}
-  .cta-title{font-family:var(--ff-display);font-size:3rem;font-weight:400;line-height:1.15;margin-bottom:1rem;letter-spacing:-.025em}
-  .cta-sub{font-size:1rem;color:rgba(255,255,255,.6);margin-bottom:2rem;line-height:1.7}
-  .btn-white{background:#fff;color:var(--text)}
-  .btn-white:hover{background:#f0f0f0}
-  footer{padding:2rem 2.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-  .footer-logo{font-family:var(--ff-display);font-size:1.2rem;font-weight:500;color:var(--text2)}
-  .footer-copy{font-size:.8rem;color:var(--text3)}
-
-  /* ─── AUTH ─── */
-  .auth-wrap{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
-  .auth-left{background:var(--text);display:flex;flex-direction:column;justify-content:center;padding:4rem;position:relative;overflow:hidden}
-  .auth-left::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(255,255,255,.015) 40px,rgba(255,255,255,.015) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(255,255,255,.015) 40px,rgba(255,255,255,.015) 41px)}
-  .auth-brand{font-family:var(--ff-display);font-size:2rem;font-weight:400;color:#fff;margin-bottom:.5rem;letter-spacing:-.02em}
-  .auth-brand em{font-style:italic;color:rgba(255,255,255,.5)}
-  .auth-tagline{font-size:1.5rem;font-family:var(--ff-display);font-weight:300;color:rgba(255,255,255,.7);line-height:1.4;margin-top:2rem;font-style:italic;max-width:320px}
-  .auth-bullets{margin-top:3rem;display:flex;flex-direction:column;gap:.75rem}
-  .auth-bullet{display:flex;align-items:center;gap:.75rem;font-size:.85rem;color:rgba(255,255,255,.6)}
-  .auth-bullet-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.4);flex-shrink:0}
-  .auth-right{display:flex;align-items:center;justify-content:center;padding:3rem}
-  .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:2.5rem;width:100%;max-width:400px;box-shadow:var(--shadow-lg)}
-  .auth-card-title{font-family:var(--ff-display);font-size:1.75rem;font-weight:500;margin-bottom:.25rem;letter-spacing:-.02em}
-  .auth-card-sub{font-size:.875rem;color:var(--text2);margin-bottom:2rem}
-  .form-group{margin-bottom:1.125rem}
-  .form-label{display:block;font-size:.8rem;font-weight:500;color:var(--text2);margin-bottom:.4rem;letter-spacing:.01em}
-  .form-input{width:100%;padding:.65rem .9rem;border:1px solid var(--border2);border-radius:var(--r-sm);font-family:var(--ff-body);font-size:.9rem;color:var(--text);background:var(--surface);outline:none;transition:border-color .2s,box-shadow .2s}
-  .form-input:focus{border-color:#2f2f33;box-shadow:0 0 0 3px rgba(47,47,51,.08)}
-  .form-divider{display:flex;align-items:center;gap:.75rem;margin:1.25rem 0;font-size:.8rem;color:var(--text3)}
-  .form-divider::before,.form-divider::after{content:'';flex:1;height:1px;background:var(--border)}
-  .btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.65rem;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface);font-family:var(--ff-body);font-size:.875rem;font-weight:500;color:var(--text);cursor:pointer;transition:background .2s}
-  .btn-google:hover{background:var(--bg2)}
-  .g-icon{width:16px;height:16px}
-  .auth-switch{text-align:center;margin-top:1.5rem;font-size:.85rem;color:var(--text2)}
-  .auth-switch a{color:var(--text);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-
-  /* ─── APP ─── */
-  .app-wrap{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 60px)}
-  .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem;display:flex;flex-direction:column;gap:1.5rem}
-  .sidebar-section-title{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:.75rem}
-  .idea-input{width:100%;min-height:100px;padding:.75rem;border:1px solid var(--border2);border-radius:var(--r-sm);font-family:var(--ff-body);font-size:.875rem;color:var(--text);background:var(--bg);resize:none;outline:none;transition:border-color .2s,box-shadow .2s;line-height:1.5}
-  .idea-input:focus{border-color:var(--text);box-shadow:0 0 0 3px rgba(47,47,51,.07)}
-  .setting-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
-  .setting-label{font-size:.8rem;color:var(--text2);font-weight:500}
-  .setting-value{font-size:.8rem;font-weight:600;color:var(--text)}
-  .rounds-control{display:flex;align-items:center;gap:.5rem}
-  .round-btn{width:24px;height:24px;border-radius:var(--r-sm);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
-  .round-btn:hover{background:var(--bg2)}
-  .toggle-wrap{display:flex;background:var(--bg2);border-radius:999px;padding:2px;gap:2px}
-  .toggle-opt{padding:.3rem .7rem;border-radius:999px;font-size:.75rem;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s}
-  .toggle-opt.active{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06)}
-  .status-indicator{background:var(--bg2);border-radius:var(--r-sm);padding:.75rem;font-size:.8rem}
-  .status-label{color:var(--text3);margin-bottom:.3rem;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-  .status-value{font-weight:600;color:var(--text);display:flex;align-items:center;gap:.5rem}
-  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--border2)}
-  .status-dot.running{background:#22c55e;animation:pulse 1.5s infinite}
-  .status-dot.done{background:#3b82f6}
-  .round-progress{margin-top:.5rem;display:flex;gap:.3rem}
-  .round-pip{height:3px;flex:1;border-radius:999px;background:var(--border);transition:background .4s}
-  .round-pip.done{background:var(--text)}
-  .round-pip.active{background:#6b7280}
-  .debate-arena{display:flex;flex-direction:column;height:calc(100vh - 60px);overflow:hidden}
-  .arena-header{padding:1.25rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
-  .arena-title{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:.2rem}
-  .arena-idea{font-size:1rem;font-weight:500;color:var(--text)}
-  .arena-meta{font-size:.8rem;color:var(--text2);margin-top:.15rem}
-  .arena-body{flex:1;overflow-y:auto;padding:2rem}
-  .round-block{margin-bottom:2.5rem}
-  .round-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem}
-  .round-label{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
-  .round-line{flex:1;height:1px;background:var(--border)}
-  .msg-card{max-width:75%;margin-bottom:.875rem;opacity:0;transform:translateY(8px);transition:opacity .35s ease,transform .35s ease}
-  .msg-card.visible{opacity:1;transform:translateY(0)}
-  .msg-card.left{margin-right:auto}
-  .msg-card.right{margin-left:auto}
-  .msg-inner{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.25rem;border-left-width:3px;box-shadow:var(--shadow)}
-  .msg-inner.blue{border-left-color:var(--blue-text)}
-  .msg-inner.green{border-left-color:var(--green-text)}
-  .msg-inner.amber{border-left-color:var(--amber-text)}
-  .msg-agent{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem}
-  .agent-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-  .agent-dot.blue{background:var(--blue-text)}
-  .agent-dot.green{background:var(--green-text)}
-  .agent-dot.amber{background:var(--amber-text)}
-  .agent-name{font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-  .agent-name.blue{color:var(--blue-text)}
-  .agent-name.green{color:var(--green-text)}
-  .agent-name.amber{color:var(--amber-text)}
-  .agent-role{font-size:.72rem;color:var(--text3);margin-left:.1rem}
-  .msg-text{font-size:.9rem;line-height:1.65;color:var(--text)}
-  .typing-indicator{display:none;align-items:center;gap:.6rem;padding:.75rem 1.25rem;color:var(--text2);font-size:.82rem;font-style:italic}
-  .typing-indicator.show{display:flex}
-  .typing-dots{display:flex;gap:3px}
-  .typing-dot{width:5px;height:5px;border-radius:50%;background:var(--text3);animation:bounce .9s infinite}
-  .typing-dot:nth-child(2){animation-delay:.2s}
-  .typing-dot:nth-child(3){animation-delay:.4s}
-  @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
-  .verdict-card{max-width:760px;margin:1rem auto 2.5rem;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);box-shadow:var(--shadow-lg);overflow:hidden;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease}
-  .verdict-card.visible{opacity:1;transform:translateY(0)}
-  .verdict-header{background:var(--text);color:#fff;padding:1.25rem 1.5rem;display:flex;align-items:center;gap:.75rem}
-  .verdict-icon{font-size:1rem}
-  .verdict-title-label{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5)}
-  .verdict-main{font-size:1.05rem;font-weight:500;color:#fff;line-height:1.4}
-  .verdict-body{padding:1.5rem}
-  .verdict-section{margin-bottom:1.25rem}
-  .verdict-section:last-child{margin-bottom:0}
-  .verdict-section-title{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:.6rem}
-  .verdict-points{list-style:none;display:flex;flex-direction:column;gap:.4rem}
-  .verdict-points li{font-size:.875rem;color:var(--text);line-height:1.55;padding-left:1.1rem;position:relative}
-  .verdict-points li::before{content:'·';position:absolute;left:0;color:var(--text3);font-size:1rem}
-  .verdict-points.rec li::before{content:'→';font-family:var(--ff-mono);font-size:.75rem;top:2px}
-  .verdict-points.strength li::before{content:'✓';color:var(--green-text);font-size:.75rem;top:1px;font-weight:700}
-  .verdict-points.weakness li::before{content:'–';color:var(--amber-text);font-weight:700}
-  .empty-state{text-align:center;padding:6rem 2rem;color:var(--text3)}
-  .empty-icon{font-size:2rem;margin-bottom:1rem;opacity:.4}
-  .empty-title{font-family:var(--ff-display);font-size:1.5rem;font-weight:400;color:var(--text2);margin-bottom:.5rem}
-  .empty-sub{font-size:.875rem;line-height:1.6}
-
-  /* animations on load */
-  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-  .hero>*{animation:fadeUp .6s ease both}
-  .hero>*:nth-child(2){animation-delay:.1s}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<!-- ═══════════════════════════════════════════ PORTAL ═══════════════════════════════════════════ -->
+<div class="page active" id="page-portal">
+  <div class="portal-wrap">
+    <div class="portal-content">
+      <div class="portal-brand">Gen<em>Duet</em></div>
+      <p class="portal-sub">What's your idea, decision, or problem?</p>
+      
+      <div class="portal-card">
+        <textarea class="portal-textarea-large" id="portalIdeaInput" placeholder="Enter your proposition here..."></textarea>
+        
+        <div class="portal-upload-zone" id="portalUploadZone" onclick="document.getElementById('portalFileInput').click()">
+          <div class="upload-icon">📎</div>
+          <div class="upload-text" id="portalUploadText">Upload a document (optional) — PDF or TXT</div>
+          <input type="file" id="portalFileInput" style="display:none" accept=".pdf,.txt" onchange="handlePortalFile(this)">
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-full" id="portalStartBtn" onclick="submitPortalIdea()">
+          Start Reasoning →
+        </button>
+        <div id="portalError" class="portal-error">Please enter an idea to begin.</div>
+      </div>
+      
+      <div style="margin-top: 2rem;">
+        <button class="btn btn-ghost" onclick="showPage('landing')">About GenDuet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ═══════════════════════════════════════════ LANDING ═══════════════════════════════════════════ -->
-<div class="page active" id="page-landing">
+<div class="page" id="page-landing">
 
 <nav>
   <a class="nav-logo" href="#" onclick="showPage('landing')">Gen<em>Duet</em></a>
   <div class="nav-links">
     <a href="#how">How it works</a>
     <a href="#features">Features</a>
-    <a href="#" onclick="showPage('auth')">Login</a>
-    <button class="btn btn-primary" onclick="showPage('auth')">Start a Debate</button>
+    <button class="btn btn-primary" onclick="showPage('portal')">Start a Debate</button>
   </div>
 </nav>
 
@@ -250,7 +64,7 @@
     <h1>Watch AI Think —<br><em>Not Just Respond</em></h1>
     <p class="hero-sub">GenDuet runs structured debates between AI agents to give you deeper, more reliable answers on any idea or problem.</p>
     <div class="hero-actions">
-      <button class="btn btn-primary btn-lg" onclick="showPage('app')">Start a Debate</button>
+      <button class="btn btn-primary btn-lg" onclick="showPage('portal')">Start a Debate</button>
       <a class="btn btn-secondary btn-lg" href="#how">See How It Works</a>
     </div>
   </div>
@@ -342,7 +156,7 @@
   <div class="cta-inner">
     <h2 class="cta-title">Start your first AI debate</h2>
     <p class="cta-sub">Stop getting vague AI responses. Get structured arguments, genuine disagreement, and a verdict you can act on.</p>
-    <button class="btn btn-white btn-lg" onclick="showPage('auth')">Try GenDuet — it's free</button>
+    <button class="btn btn-white btn-lg" onclick="showPage('portal')">Try GenDuet — it's free</button>
   </div>
 </div>
 
@@ -353,80 +167,7 @@
 
 </div>
 
-<!-- ═══════════════════════════════════════════ AUTH ═══════════════════════════════════════════ -->
-<div class="page" id="page-auth">
-
-<div class="auth-wrap">
-  <div class="auth-left">
-    <div>
-      <div class="auth-brand">Gen<em>Duet</em></div>
-      <p class="auth-tagline">"Structured AI reasoning for better decisions"</p>
-      <div class="auth-bullets">
-        <div class="auth-bullet"><span class="auth-bullet-dot"></span>Multi-agent debate — not a single chatbot</div>
-        <div class="auth-bullet"><span class="auth-bullet-dot"></span>Round-based structured arguments</div>
-        <div class="auth-bullet"><span class="auth-bullet-dot"></span>Actionable verdicts every time</div>
-        <div class="auth-bullet"><span class="auth-bullet-dot"></span>Free to start, no card required</div>
-      </div>
-    </div>
-  </div>
-  <div class="auth-right">
-    <div class="auth-card" id="auth-signup-card">
-      <h2 class="auth-card-title">Create account</h2>
-      <p class="auth-card-sub">Start your first AI debate in minutes.</p>
-
-      <button class="btn-google" type="button">
-        <svg class="g-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Continue with Google
-      </button>
-
-      <div class="form-divider">or sign up with email</div>
-
-      <div class="form-group">
-        <label class="form-label">Full name</label>
-        <input type="text" class="form-input" placeholder="Alex Johnson">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Email address</label>
-        <input type="email" class="form-input" placeholder="alex@company.com">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Password</label>
-        <input type="password" class="form-input" placeholder="Minimum 8 characters">
-      </div>
-
-      <button class="btn btn-primary btn-full" style="margin-top:.75rem;padding:.7rem;" onclick="showPage('app')">Create Account</button>
-
-      <div class="auth-switch">Already have an account? <a onclick="switchAuthCard('login')">Log in</a></div>
-    </div>
-
-    <div class="auth-card" id="auth-login-card" style="display:none">
-      <h2 class="auth-card-title">Welcome back</h2>
-      <p class="auth-card-sub">Log in to continue your debates.</p>
-
-      <button class="btn-google" type="button">
-        <svg class="g-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        Continue with Google
-      </button>
-
-      <div class="form-divider">or log in with email</div>
-
-      <div class="form-group">
-        <label class="form-label">Email address</label>
-        <input type="email" class="form-input" placeholder="alex@company.com">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Password</label>
-        <input type="password" class="form-input" placeholder="Your password">
-      </div>
-
-      <button class="btn btn-primary btn-full" style="margin-top:.75rem;padding:.7rem;" onclick="showPage('app')">Log In</button>
-
-      <div class="auth-switch">Don't have an account? <a onclick="switchAuthCard('signup')">Sign up</a></div>
-    </div>
-  </div>
-</div>
-
-</div>
+<!-- Auth page removed -->
 
 <!-- ═══════════════════════════════════════════ APP ═══════════════════════════════════════════ -->
 <div class="page" id="page-app">
@@ -440,10 +181,31 @@
 
 <div class="app-wrap">
   <!-- SIDEBAR -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-toggle-wrap">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="upload-wrap">
+      <div class="upload-label">
+        Context Document
+        <span id="uploadStatus" class="upload-status"></span>
+      </div>
+      <input type="file" id="docUpload" accept=".pdf,.txt" class="upload-input-custom" onchange="handleFileUpload(this)">
+    </div>
+
     <div>
       <div class="sidebar-section-title">Your Idea</div>
       <textarea class="idea-input" id="ideaInput" placeholder="Enter your idea or problem to debate…">Should we expand into Southeast Asian markets now?</textarea>
+    </div>
+
+    <div>
+      <div class="sidebar-section-title">Constraints (Optional)</div>
+      <input type="text" class="constraint-input" id="goalInput" placeholder="What does success look like?">
+      <input type="text" class="constraint-input" id="timeframeInput" placeholder="How much time do you have? (e.g. 2 weeks)">
+      <input type="text" class="constraint-input" id="resourcesInput" placeholder="Key constraints: budget, team size, tools">
+      <input type="text" class="constraint-input" id="concernInput" placeholder="What's your biggest worry about this?">
     </div>
 
     <div>
@@ -480,6 +242,9 @@
         <div class="round-progress" id="roundProgress" style="display:none"></div>
       </div>
     </div>
+    <div>
+      <!-- Settings removed logout for no-auth mode -->
+    </div>
   </aside>
 
   <!-- DEBATE ARENA -->
@@ -502,221 +267,6 @@
 
 </div>
 
-<script>
-// ─── PAGE ROUTING ───
-function showPage(name){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.getElementById('page-'+name).classList.add('active');
-  window.scrollTo(0,0);
-}
-function switchAuthCard(mode){
-  document.getElementById('auth-signup-card').style.display=mode==='signup'?'block':'none';
-  document.getElementById('auth-login-card').style.display=mode==='login'?'block':'none';
-}
-
-// ─── SETTINGS ───
-let totalRounds=3;
-let depth='fast';
-function changeRounds(d){totalRounds=Math.min(5,Math.max(1,totalRounds+d));document.getElementById('roundsDisplay').textContent=totalRounds;}
-function setDepth(d){
-  depth=d;
-  document.getElementById('opt-fast').classList.toggle('active',d==='fast');
-  document.getElementById('opt-deep').classList.toggle('active',d==='deep');
-}
-
-// ─── DEBATE DATA ───
-const agents=[
-  {name:'AI-1',role:'Optimist',cls:'blue'},
-  {name:'AI-2',role:'Critic',cls:'green'},
-  {name:'AI-3',role:'Synthesist',cls:'amber'}
-];
-
-const debateScript={
-  "Southeast Asian markets":[
-    [
-      "Market timing is highly favorable. ASEAN GDP expanded 5.1% last year, with digital commerce penetration growing 23% YoY. Early movers in this region consistently capture category-defining positions.",
-      "Regulatory complexity across 10 jurisdictions is the primary risk — each country has distinct data residency laws, payment regulations, and foreign ownership caps. Compliance lag alone adds 12–18 months to go-to-market.",
-      "Both points hold. A phased approach — Singapore and Malaysia as a beachhead — captures upside while isolating regulatory risk. These markets share common legal frameworks and have the highest digital payment adoption."
-    ],
-    [
-      "Consumer purchasing power in Vietnam and Indonesia is rising sharply. Delaying entry risks yielding the category to nimbler competitors who will establish brand loyalty before we arrive.",
-      "Infrastructure readiness in tier-2 cities remains inconsistent. Last-mile logistics failure rates exceed 18% in several key growth markets. This creates churn risk that damages brand reputation at exactly the wrong moment.",
-      "Infrastructure risk is addressable through partnerships with established local logistics providers rather than building owned capacity. This reduces capital exposure significantly and accelerates launch timelines."
-    ],
-    [
-      "Currency stability in Singapore and Malaysia, combined with CPTPP membership, makes them the ideal regulatory sandbox for refining the operating model before broader ASEAN expansion.",
-      "Even the beachhead strategy assumes sufficient localization budget. Under-resourcing localization was the primary failure mode in 73% of documented SEA market entries between 2019–2023.",
-      "Allocate minimum 15% of expansion budget to localization — UI, payment rails, language, and support. Pilot with Singapore in Q1, Malaysia in Q3. Use learnings to gate the Indonesia and Vietnam decision in 2026."
-    ]
-  ]
-};
-
-function getScript(idea){
-  for(const key of Object.keys(debateScript)){
-    if(idea.toLowerCase().includes(key.toLowerCase())) return debateScript[key];
-  }
-  return [
-    [
-      "The fundamental case is strong. Market conditions, timing, and organizational readiness align favorably. Momentum matters — first-mover advantages compound over time and are difficult to replicate once incumbents entrench.",
-      "The optimistic framing underweights execution risk. Historical failure rates in analogous initiatives exceed 60%. Without a rigorous risk assessment, this is motivated reasoning dressed as strategy.",
-      "Both analyses capture part of the truth. A structured pilot — time-bounded, with explicit success criteria and exit conditions — allows learning without overcommitting. The question isn't whether to proceed, but at what pace."
-    ],
-    [
-      "Pilot results from comparable organizations validate the underlying thesis. The bottlenecks are known and solvable. Continued delay is itself a strategic decision with compounding opportunity cost.",
-      "Known bottlenecks are not automatically solvable bottlenecks. Each solution introduces dependencies — budget, talent, partnerships, technology — that must be sequenced correctly. Underestimating this is how projects fail.",
-      "Sequence dependencies explicitly: lock budget first, then talent, then technology, then partnerships. A Gantt-level plan with dependency mapping will surface the critical path. The debate shouldn't be whether to proceed — it should be in what order."
-    ],
-    [
-      "Consumer behavior data validates the core hypothesis. The window for optimal entry is narrowing. Executing now at 80% confidence is better than executing at 95% confidence 18 months from now.",
-      "The 80% confidence framing is the concern — the 20% downside scenarios are asymmetric. If they materialize, the cost isn't a missed quarter; it's a reputational and financial reset that takes years to recover from.",
-      "Hedge the asymmetric downside through staged commitment: small initial investment with explicit go/no-go gates at 60 and 90 days. This captures the timing advantage without betting the balance sheet on an uncertain outcome."
-    ]
-  ];
-}
-
-const delay=(ms)=>new Promise(r=>setTimeout(r,ms));
-
-let debateRunning=false;
-
-async function startDebate(){
-  if(debateRunning) return;
-  debateRunning=true;
-
-  const idea=document.getElementById('ideaInput').value.trim()||'This strategic question';
-  const script=getScript(idea);
-  const speedMs=depth==='deep'?700:420;
-
-  document.getElementById('startBtn').disabled=true;
-  document.getElementById('startBtn').textContent='Running…';
-  document.getElementById('arenaIdea').textContent='"'+idea+'"';
-  document.getElementById('emptyState').style.display='none';
-
-  // build round pips
-  const rp=document.getElementById('roundProgress');
-  rp.style.display='flex';
-  rp.innerHTML='';
-  for(let i=0;i<totalRounds;i++){
-    const pip=document.createElement('div');
-    pip.className='round-pip';
-    pip.id='pip-'+i;
-    rp.appendChild(pip);
-  }
-
-  const body=document.getElementById('arenaBody');
-  body.innerHTML='';
-
-  const statusDot=document.getElementById('statusDot');
-  const statusText=document.getElementById('statusText');
-  statusDot.className='status-dot running';
-
-  for(let r=0;r<totalRounds;r++){
-    const roundData=script[r]||script[script.length-1];
-    document.getElementById('pip-'+r).className='round-pip active';
-    statusText.textContent=`Round ${r+1} of ${totalRounds}`;
-    document.getElementById('arenaMeta').textContent=`Running · Round ${r+1} of ${totalRounds}`;
-
-    // Round header
-    const roundBlock=document.createElement('div');
-    roundBlock.className='round-block';
-    roundBlock.innerHTML=`<div class="round-header"><span class="round-label">Round ${r+1}</span><div class="round-line"></div></div>`;
-    body.appendChild(roundBlock);
-
-    // typing indicator
-    const typing=document.createElement('div');
-    typing.className='typing-indicator';
-    typing.innerHTML=`<div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div><span id="typingLabel">AI-1 is responding…</span>`;
-    body.appendChild(typing);
-
-    for(let a=0;a<agents.length;a++){
-      const agent=agents[a];
-      const text=roundData[a]||roundData[roundData.length-1];
-
-      typing.classList.add('show');
-      document.getElementById('typingLabel').textContent=`${agent.name} · ${agent.role} is responding…`;
-      body.scrollTop=body.scrollHeight;
-
-      await delay(speedMs + Math.random()*200);
-
-      typing.classList.remove('show');
-
-      const card=document.createElement('div');
-      card.className='msg-card left';
-      card.innerHTML=`
-        <div class="msg-inner ${agent.cls}">
-          <div class="msg-agent">
-            <span class="agent-dot ${agent.cls}"></span>
-            <span class="agent-name ${agent.cls}">${agent.name}</span>
-            <span class="agent-role">· ${agent.role}</span>
-          </div>
-          <div class="msg-text">${text}</div>
-        </div>`;
-      roundBlock.appendChild(card);
-
-      requestAnimationFrame(()=>{
-        requestAnimationFrame(()=>card.classList.add('visible'));
-      });
-
-      body.scrollTop=body.scrollHeight;
-      await delay(speedMs*0.6);
-    }
-
-    body.removeChild(typing);
-    document.getElementById('pip-'+r).className='round-pip done';
-    await delay(400);
-  }
-
-  // VERDICT
-  statusText.textContent='Completed';
-  statusDot.className='status-dot done';
-  document.getElementById('arenaMeta').textContent='Completed · All rounds finished';
-
-  const verdict=document.createElement('div');
-  verdict.className='verdict-card';
-  verdict.innerHTML=`
-    <div class="verdict-header">
-      <span class="verdict-icon">✦</span>
-      <div>
-        <div class="verdict-title-label">Final Verdict</div>
-        <div class="verdict-main">Proceed with a phased two-market pilot. Full expansion is premature; waiting entirely cedes strategic ground.</div>
-      </div>
-    </div>
-    <div class="verdict-body">
-      <div class="verdict-section">
-        <div class="verdict-section-title">Strengths</div>
-        <ul class="verdict-points strength">
-          <li>Favorable macro timing with 5.1% ASEAN GDP growth and accelerating digital adoption</li>
-          <li>Singapore–Malaysia beachhead limits regulatory surface area while capturing primary upside</li>
-          <li>Partnership-based logistics model eliminates owned infrastructure risk</li>
-        </ul>
-      </div>
-      <div class="verdict-section">
-        <div class="verdict-section-title">Weaknesses</div>
-        <ul class="verdict-points weakness">
-          <li>Regulatory variance across all 10 ASEAN jurisdictions remains a long-term complexity</li>
-          <li>Localization budgets are frequently underestimated in comparable market entries</li>
-          <li>Tier-2 city infrastructure readiness requires ongoing monitoring</li>
-        </ul>
-      </div>
-      <div class="verdict-section">
-        <div class="verdict-section-title">Recommendations</div>
-        <ul class="verdict-points rec">
-          <li>Launch Singapore pilot in Q1 with explicit 90-day success criteria defined upfront</li>
-          <li>Allocate minimum 15% of expansion budget to localization (UI, payments, language, support)</li>
-          <li>Gate Malaysia entry on Singapore pilot results; revisit Indonesia and Vietnam in Q3 2026</li>
-          <li>Establish local regulatory counsel in each target market before go-live</li>
-        </ul>
-      </div>
-    </div>`;
-
-  body.appendChild(verdict);
-  body.scrollTop=body.scrollHeight;
-  await delay(100);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>verdict.classList.add('visible')));
-
-  document.getElementById('startBtn').disabled=false;
-  document.getElementById('startBtn').textContent='▶ New Debate';
-  debateRunning=false;
-}
-</script>
+<script src="script.js"></script>
 </body>
 </html>

@@ -19,6 +19,15 @@ const verdictSchema = new mongoose.Schema({
   minority_note: { type: String }
 }, { _id: false });
 
+const reasoningTraceSchema = new mongoose.Schema({
+  iteration: { type: Number, required: true },
+  reasoning: { type: String, required: true },
+  action: { type: String, enum: ['continue', 'tool_call', 'final_answer'], required: true },
+  toolName: { type: String },
+  toolResult: { type: String },
+  timestamp: { type: Date, default: Date.now },
+}, { _id: false });
+
 const debateSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   idea: { type: String, required: true },
@@ -27,6 +36,7 @@ const debateSchema = new mongoose.Schema({
   status: { type: String, enum: ['idle', 'running', 'done', 'error'], default: 'idle' },
   messages: [messageSchema],
   verdict: verdictSchema,
+  reasoningTrace: [reasoningTraceSchema],
   createdAt: { type: Date, default: Date.now },
 });
 

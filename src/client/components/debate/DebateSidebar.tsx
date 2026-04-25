@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDebate } from '../../hooks/useDebate'
-import { Debate } from '../../../../shared/types'
+import { Debate } from '../../../shared/types'
 
 interface Props {
   onStart: (idea: string, rounds: number, mode: 'fast' | 'deep') => void

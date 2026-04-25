@@ -31,12 +31,18 @@ export function isValid(output: string): boolean {
   return true;
 }
 
-export function extractStructuredText(raw: string): ParsedAIResponse {
-  // Remove <think> blocks
-  let thoughtProcess = '';
-  const thinkMatch = raw.match(/<think>([\s\S]*?)<\/think>/i);
-  if (thinkMatch) {
-    thoughtProcess = thinkMatch[1].trim();
+export function extractStructuredText(raw: string, reasoningFromApi?: string): ParsedAIResponse {
+  // Remove <think> blocks or use reasoning from API
+  let thoughtProcess = reasoningFromApi || '';
+  
+  if (!thoughtProcess) {
+    const thinkMatch = raw.match(/<think>([\s\S]*?)<\/think>/i);
+    if (thinkMatch) {
+      thoughtProcess = thinkMatch[1].trim();
+      raw = raw.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
+    }
+  } else {
+    // If we have reasoning from API, also strip any redundant <think> tags from content if present
     raw = raw.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
   }
 
@@ -98,7 +104,7 @@ export async function generateValidatedAIResponse(params: GenerateParams, maxAtt
 
       // Step 2 & 3 — Validate and Retry
       if (isValid(lastRaw)) {
-        return extractStructuredText(lastRaw);
+        return extractStructuredText(lastRaw, aiRes.reasoning);
       } else {
         console.warn(`[Validation] Attempt ${attempt} failed strict validation.`);
       }
